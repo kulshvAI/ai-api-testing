@@ -10,6 +10,7 @@ Automated API regression for the public [Swagger Petstore](https://petstore3.swa
 | `collections/petstore-collection.json` | Postman collection (v2.1) with the CRUD scenario |
 | `results/` | Newman JSON results (not committed) |
 | `reports/` | HTML reports (not committed) |
+| `.github/workflows/newman.yml` | GitHub Actions workflow «API regression (Newman)» |
 
 ## CRUD scenario
 
@@ -34,3 +35,17 @@ Or import the collection into Postman and run it with **Collection Runner**.
 
 > Petstore is a shared public demo server, so its data can change at any time.
 > That is why `petId` is generated for every run.
+
+## CI: GitHub Actions
+
+Workflow **API regression (Newman)** runs the collection:
+
+- on push to `main` when the collection or the workflow changes;
+- manually: **Actions → API regression (Newman) → Run workflow**.
+
+Results:
+
+- the Newman summary (requests / test-scripts / assertions) is in the job log;
+- artifacts of every run: `newman-json-report` (JSON) and `newman-html-report` (HTML, newman-reporter-htmlextra);
+- on `main` the HTML report is published to GitHub Pages, also when assertions fail:
+  **https://kulshvai.github.io/ai-api-testing/**
