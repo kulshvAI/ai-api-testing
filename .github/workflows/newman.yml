@@ -8,6 +8,13 @@ on:
       - ".github/workflows/newman.yml"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
   newman:
     name: Run Postman collection with Newman
@@ -21,14 +28,16 @@ jobs:
         with:
           node-version: 20
 
-      - name: Install Newman
-        run: npm install -g newman@6
+      - name: Install Newman and HTML reporter
+        run: npm install -g newman@6 newman-reporter-htmlextra
 
       - name: Run CRUD regression
         run: >
           newman run collections/petstore-collection.json
-          --reporters cli,json
+          --reporters cli,json,htmlextra
           --reporter-json-export results/newman-report.json
+          --reporter-htmlextra-export reports/index.html
+          --reporter-htmlextra-title "Petstore API regression"
 
       - name: Upload JSON report
         if: always()
@@ -37,3 +46,34 @@ jobs:
           name: newman-json-report
           path: results/newman-report.json
           if-no-files-found: warn
+
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-html-report
+          path: reports/index.html
+          if-no-files-found: warn
+
+      - name: Prepare report for GitHub Pages
+        if: always() && github.ref == 'refs/heads/main' && hashFiles('reports/index.html') != ''
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: reports
+
+  publish-report:
+    name: Publish HTML report to GitHub Pages
+    needs: newman
+    # Publish even when assertions fail, but only on main and only if the report exists
+    if: always() && github.ref == 'refs/heads/main' && needs.newman.result != 'cancelled' && needs.newman.result != 'skipped'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
