@@ -7,6 +7,14 @@ on:
       - "collections/**"
       - ".github/workflows/newman.yml"
   workflow_dispatch:
+    inputs:
+      issues_gate:
+        description: "Check GitHub Issues first (same logic as the weekly run)"
+        type: boolean
+        default: false
+  schedule:
+    # Every Monday at 07:00 UTC
+    - cron: "0 7 * * 1"
 
 permissions:
   contents: read
@@ -16,8 +24,48 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  issues-gate:
+    name: Issues gate (api-testing + ready-for-qa)
+    # Only the weekly run and a manual run with issues_gate=true check the issues
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.issues_gate)
+    runs-on: ubuntu-latest
+    permissions:
+      issues: read
+    outputs:
+      found: ${{ steps.search.outputs.found }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check GitHub API access
+        # Fails with an explicit error instead of silently finding 0 issues
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY" --jq '"API access OK: " + .full_name'
+
+      - name: Search issues ready for QA
+        id: search
+        run: |
+          set -euo pipefail
+          issues=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=api-testing,ready-for-qa&per_page=100" \
+            --jq '[.[] | select(.pull_request | not)]')
+          count=$(echo "$issues" | jq length)
+          echo "found=$count" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Issues gate"
+            echo "Query: open issues with labels \`api-testing\` and \`ready-for-qa\`"
+            echo ""
+            echo "Found: **$count**"
+            echo "$issues" | jq -r '.[] | "- [#\(.number) \(.title)](\(.html_url))"'
+            if [ "$count" = "0" ]; then echo ""; echo "Regression skipped: no issues are ready for QA."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
   newman:
     name: Run Postman collection with Newman
+    needs: issues-gate
+    # Push and a normal manual run: no gate. Weekly / gated run: only when issues were found.
+    if: >-
+      always() &&
+      (needs.issues-gate.result == 'skipped' ||
+       (needs.issues-gate.result == 'success' && needs.issues-gate.outputs.found != '0'))
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -64,8 +112,8 @@ jobs:
   publish-report:
     name: Publish HTML report to GitHub Pages
     needs: newman
-    # Publish even when assertions fail, but only on main and only if the report exists
-    if: always() && github.ref == 'refs/heads/main' && needs.newman.result != 'cancelled' && needs.newman.result != 'skipped'
+    # Publish only when newman really ran (also when assertions failed), only on main
+    if: always() && github.ref == 'refs/heads/main' && (needs.newman.result == 'success' || needs.newman.result == 'failure')
     runs-on: ubuntu-latest
     permissions:
       pages: write

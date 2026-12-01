@@ -40,12 +40,26 @@ Or import the collection into Postman and run it with **Collection Runner**.
 
 Workflow **API regression (Newman)** runs the collection:
 
-- on push to `main` when the collection or the workflow changes;
-- manually: **Actions → API regression (Newman) → Run workflow**.
+- on push to `main` when the collection or the workflow changes — without the issues gate;
+- manually: **Actions → API regression (Newman) → Run workflow** — without the gate by default;
+  tick **issues_gate** to test the weekly logic;
+- weekly, every Monday at 07:00 UTC — only when there are open GitHub Issues with the labels
+  `api-testing` **and** `ready-for-qa` (our «Ready for QA» status).
+
+### Issues gate
+
+The `issues-gate` job runs before Newman on the weekly run (and on a manual run with `issues_gate`):
+
+1. checks access to the GitHub API and fails with an explicit error if it does not work;
+2. searches open issues with both labels and lists them with links in the run summary;
+3. if nothing is found, the regression and the report publishing are skipped.
+
+It uses the built-in `GITHUB_TOKEN`, no secrets are needed.
+To queue a regression for the next Monday, add the `ready-for-qa` label to an `api-testing` issue.
 
 Results:
 
 - the Newman summary (requests / test-scripts / assertions) is in the job log;
 - artifacts of every run: `newman-json-report` (JSON) and `newman-html-report` (HTML, newman-reporter-htmlextra);
-- on `main` the HTML report is published to GitHub Pages, also when assertions fail:
+- on `main` the HTML report is published to GitHub Pages when Newman ran (also when assertions fail):
   **https://kulshvai.github.io/ai-api-testing/**
