@@ -74,7 +74,7 @@ Sites change, so the scripts break; the workflow `.github/workflows/popup-regres
 - for each domain in `domains.json` opens the page in headless Chromium (Playwright),
   checks that the pop-up is visible, runs the script and checks that the pop-up is gone;
 - statuses: `PASS` - closed, `FAIL` - still visible (regenerate the script with AI), `SKIP` - the pop-up was not shown
-  (for example, GitHub runners are outside the EU and some sites show no cookie banner there);
+  (GitHub runners are in the US: OneTrust geolocation is mocked as Poland so the EU banner is shown);
 - the table is in the run summary, the HTML report with screenshots is the `popup-regression-report` artifact.
 
 Loop: AI writes the script -> CI catches a broken script -> AI fixes it.

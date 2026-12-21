@@ -23,6 +23,13 @@ const results = [];
 for (const d of domains) {
   const context = await browser.newContext({ locale: 'en-GB', viewport: { width: 1366, height: 768 } });
   const page = await context.newPage();
+  // GitHub runners are in the US, where OneTrust may show no banner.
+  // Mock OneTrust geolocation so the page behaves as for a visitor from the EU (Poland).
+  await page.route('**/geolocation.onetrust.com/**', route => route.fulfill({
+    status: 200,
+    contentType: 'application/javascript',
+    body: 'jsonFeed({"country":"PL","state":"","stateName":"","continent":"EU"});',
+  }));
   const r = { ...d, status: 'ERROR', note: '', shot: `${d.domain}.png` };
   try {
     await page.goto(d.url, { waitUntil: 'domcontentloaded', timeout: 60000 });
