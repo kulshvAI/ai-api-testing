@@ -64,17 +64,19 @@ Results:
 - on `main` the HTML report is published to GitHub Pages when Newman ran (also when assertions fail):
   **https://kulshvai.github.io/ai-api-testing/**
 
-## Pop-up scripts regression
+## Pop-up scripts library
 
-`popup-regression/` holds JS scripts that close pop-ups (cookie consent etc.) on domains.
-The scripts are generated with AI (Claude + Claude in Chrome) and reviewed by QA.
-Sites change, so the scripts break; the workflow `.github/workflows/popup-regression.yml` checks them:
+`popup-scripts/` stores JS scripts that close pop-ups (cookie consent, age gate) on domains.
+Scripts are generated with AI (Claude + Claude in Chrome) and reviewed by QA before use.
 
-- runs every Monday at 06:00 UTC, on changes in `popup-regression/` and manually (Run workflow);
-- for each domain in `domains.json` opens the page in headless Chromium (Playwright),
-  checks that the pop-up is visible, runs the script and checks that the pop-up is gone;
-- statuses: `PASS` - closed, `FAIL` - still visible (regenerate the script with AI), `SKIP` - the pop-up was not shown
-  (GitHub runners are in the US: OneTrust geolocation is mocked as Poland so the EU banner is shown);
-- the table is in the run summary, the HTML report with screenshots is the `popup-regression-report` artifact.
+- `scripts/` - one file per script; a template that works for several domains is reused
+- `domains.json` - catalog: domain, pop-up type, script, result of the last check and its date
 
-Loop: AI writes the script -> CI catches a broken script -> AI fixes it.
+Adding a script:
+
+1. generate it with the AI instruction (see the coursework materials) and check it in the browser;
+2. run it in the target tool (ticket publisher) with the target User-Agent;
+3. add the file to `scripts/` and a line to `domains.json`, open a PR.
+
+Domains where the consent pop-up is in a cross-origin iframe or offers only "Accept"
+are marked `qa-decision`: there is no script for them, QA decides manually.
