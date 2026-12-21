@@ -63,3 +63,20 @@ Results:
 - artifacts of every run: `newman-json-report` (JSON) and `newman-html-report` (HTML, newman-reporter-htmlextra);
 - on `main` the HTML report is published to GitHub Pages when Newman ran (also when assertions fail):
   **https://kulshvai.github.io/ai-api-testing/**
+
+## Pop-up scripts library
+
+`popup-scripts/` stores JS scripts that close pop-ups (cookie consent, age gate) on domains.
+Scripts are generated with AI (Claude + Claude in Chrome) and reviewed by QA before use.
+
+- `scripts/` - one file per script; a template that works for several domains is reused
+- `domains.json` - catalog: domain, pop-up type, script, result of the last check and its date
+
+Adding a script:
+
+1. generate it with the AI instruction (see the coursework materials) and check it in the browser;
+2. run it in the target tool (ticket publisher) with the target User-Agent;
+3. add the file to `scripts/` and a line to `domains.json`, open a PR.
+
+Domains where the consent pop-up is in a cross-origin iframe or offers only "Accept"
+are marked `qa-decision`: there is no script for them, QA decides manually.

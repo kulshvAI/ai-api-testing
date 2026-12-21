@@ -1,0 +1,50 @@
+[
+  {
+    "domain": "agame.com",
+    "popup": "Cookie consent (OneTrust, in DOM)",
+    "script": "scripts/onetrust-reject.js",
+    "status": "closed",
+    "checked": "2026-12-21",
+    "note": "Reject all, closed on the first run"
+  },
+  {
+    "domain": "agame.com",
+    "popup": "Age gate",
+    "script": "scripts/agame-age-gate.js",
+    "status": "not-checked",
+    "checked": "2026-12-21",
+    "note": "Age gate is in the DOM but hidden on the home page"
+  },
+  {
+    "domain": "edition.cnn.com",
+    "popup": "Cookie consent (OneTrust, in DOM)",
+    "script": "scripts/onetrust-reject.js",
+    "status": "closed",
+    "checked": "2026-12-21",
+    "note": "Same template without changes, closed on the first run"
+  },
+  {
+    "domain": "bbc.com",
+    "popup": "Sourcepoint in cross-origin iframe + banner in DOM",
+    "script": null,
+    "status": "qa-decision",
+    "checked": "2026-12-21",
+    "note": "Banner in DOM offers only Agree; modal in iframe is not reachable from a page script"
+  },
+  {
+    "domain": "theguardian.com",
+    "popup": "Sourcepoint in cross-origin iframe",
+    "script": null,
+    "status": "qa-decision",
+    "checked": "2026-12-21",
+    "note": "Only Accept all or paid reject; not reachable from a page script"
+  },
+  {
+    "domain": "dailymail.com",
+    "popup": "Consent in DOM, hashed class names",
+    "script": null,
+    "status": "qa-decision",
+    "checked": "2026-12-21",
+    "note": "Only Accept or paid reject; button found by text, not clicked"
+  }
+]
