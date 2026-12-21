@@ -63,3 +63,18 @@ Results:
 - artifacts of every run: `newman-json-report` (JSON) and `newman-html-report` (HTML, newman-reporter-htmlextra);
 - on `main` the HTML report is published to GitHub Pages when Newman ran (also when assertions fail):
   **https://kulshvai.github.io/ai-api-testing/**
+
+## Pop-up scripts regression
+
+`popup-regression/` holds JS scripts that close pop-ups (cookie consent etc.) on domains.
+The scripts are generated with AI (Claude + Claude in Chrome) and reviewed by QA.
+Sites change, so the scripts break; the workflow `.github/workflows/popup-regression.yml` checks them:
+
+- runs every Monday at 06:00 UTC, on changes in `popup-regression/` and manually (Run workflow);
+- for each domain in `domains.json` opens the page in headless Chromium (Playwright),
+  checks that the pop-up is visible, runs the script and checks that the pop-up is gone;
+- statuses: `PASS` - closed, `FAIL` - still visible (regenerate the script with AI), `SKIP` - the pop-up was not shown
+  (for example, GitHub runners are outside the EU and some sites show no cookie banner there);
+- the table is in the run summary, the HTML report with screenshots is the `popup-regression-report` artifact.
+
+Loop: AI writes the script -> CI catches a broken script -> AI fixes it.

@@ -7,3 +7,4 @@ reports/*
 
 # local run logs
 *.log
+popup-regression/report/
