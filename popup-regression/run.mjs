@@ -25,16 +25,25 @@ for (const d of domains) {
   const page = await context.newPage();
   // GitHub runners are in the US, where OneTrust may show no banner.
   // Mock OneTrust geolocation so the page behaves as for a visitor from the EU (Poland).
-  await page.route('**/geolocation.onetrust.com/**', route => route.fulfill({
+  let geoHits = 0;
+  await page.route('**/geolocation.onetrust.com/**', route => { geoHits++; return route.fulfill({
     status: 200,
     contentType: 'application/javascript',
     body: 'jsonFeed({"country":"PL","state":"","stateName":"","continent":"EU"});',
-  }));
+  }); });
   const r = { ...d, status: 'ERROR', note: '', shot: `${d.domain}.png` };
   try {
     await page.goto(d.url, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForTimeout(6000);
     const before = await anyVisible(page, d.detect);
+    const diag = await page.evaluate(() => ({
+      title: document.title.slice(0, 60),
+      sdk: !!document.querySelector('#onetrust-consent-sdk'),
+      banner: !!document.querySelector('#onetrust-banner-sdk'),
+      oneTrust: typeof window.OneTrust,
+      consent: (document.cookie.match(/OptanonAlertBoxClosed/) || []).length > 0,
+    })).catch(e => ({ error: String(e) }));
+    console.log(`  diag ${d.domain}: ${JSON.stringify(diag)} geoMocked=${geoHits}`);
     if (!before) {
       r.status = 'SKIP';
       r.note = 'Pop-up not shown (region or page change) - script not checked';
